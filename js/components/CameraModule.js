@@ -53,6 +53,7 @@ const CameraModule = () => {
             if (videoRef.current) {
                 videoRef.current.srcObject = stream;
                 videoRef.current.muted = true;
+                videoRef.current.setAttribute('playsinline', 'true');
                 await videoRef.current.play();
                 setIsStreaming(true);
                 setHasCamera(true);
@@ -91,6 +92,9 @@ const CameraModule = () => {
             videoRef.current.srcObject.getTracks().forEach(track => track.stop());
             videoRef.current.srcObject = null;
             setIsStreaming(false);
+            setEyeContactDetected(null);
+            setFocusLevel(0);
+            setAttentionScore(0);
             setCameraStatus({ label: 'Camera Idle', tone: 'idle' });
         }
         setIsRequestingCamera(false);
@@ -261,85 +265,103 @@ const CameraModule = () => {
                     {cameraStatus.label}
                 </div>
 
-                {!isStreaming ? (
-                    <div style={{ textAlign: 'center', padding: '40px' }}>
-                        <p style={{ marginBottom: '20px', color: 'var(--text-secondary)' }}>
-                            Enable your webcam to begin the screening session
-                        </p>
-                        <button className="btn btn-primary" onClick={startCamera} disabled={isRequestingCamera}>
-                            {isRequestingCamera ? '⏳ Waiting for Access...' : '🎥 Start Camera'}
-                        </button>
+                <div className="camera-workspace">
+                    <div className="camera-container camera-preview-shell">
+                        <video
+                            ref={videoRef}
+                            className={`camera-feed ${isStreaming ? 'camera-feed-live' : 'camera-feed-placeholder'}`}
+                            autoPlay
+                            playsInline
+                            muted
+                            style={{ transform: 'scaleX(-1)' }}
+                        />
+                        {!isStreaming && (
+                            <div className="camera-placeholder-overlay">
+                                <div className="camera-placeholder-icon">🎥</div>
+                                <div className="camera-placeholder-text">Camera preview will appear here</div>
+                            </div>
+                        )}
+                        <div className="camera-overlay" />
+                        <div className={`camera-status-overlay ${cameraStatus.tone}`}>
+                            {cameraStatus.label}
+                        </div>
+                        {isStreaming && (
+                            <>
+                                <div
+                                    className="eye-tracker"
+                                    style={{
+                                        left: trackerPosition.x + '%',
+                                        top: trackerPosition.y + '%'
+                                    }}
+                                >
+                                    <div className="eye-tracker-ball" />
+                                </div>
+                                <div className="eye-contact-indicator">
+                                    <span className={`status-dot ${
+                                        eyeContactDetected ? 'detecting' : 
+                                        focusLevel < 40 ? 'low' : 'warning'
+                                    }`} />
+                                    {eyeContactDetected ? 'Eye Contact Detected ✓' : 'Focus Low ⚠'}
+                                </div>
+                            </>
+                        )}
                     </div>
-                ) : (
-                    <>
-                        <div className="camera-container">
-                            <video 
-                                ref={videoRef}
-                                className="camera-feed"
-                                autoPlay
-                                playsInline
-                                muted
-                                style={{ transform: 'scaleX(-1)' }}
-                            />
-                            <div className="camera-overlay" />
-                            <div className={`camera-status-overlay ${cameraStatus.tone}`}>
-                                {cameraStatus.label}
-                            </div>
-                            <div
-                                className="eye-tracker"
-                                style={{
-                                    left: trackerPosition.x + '%',
-                                    top: trackerPosition.y + '%'
-                                }}
-                            >
-                                <div className="eye-tracker-ball" />
-                            </div>
-                            <div className="eye-contact-indicator">
-                                <span className={`status-dot ${
-                                    eyeContactDetected ? 'detecting' : 
-                                    focusLevel < 40 ? 'low' : 'warning'
-                                }`} />
-                                {eyeContactDetected ? 'Eye Contact Detected ✓' : 'Focus Low ⚠'}
-                            </div>
-                        </div>
 
-                        <div className="game-stats" style={{ marginTop: '20px' }}>
-                            <div className="stat-box">
-                                <div className="stat-label">Session Time</div>
-                                <div className="stat-value">{formatTime(sessionTime)}</div>
-                            </div>
-                            <div className="stat-box">
-                                <div className="stat-label">Focus Level</div>
-                                <div className="stat-value">{focusLevel}%</div>
-                            </div>
-                            <div className="stat-box">
-                                <div className="stat-label">Attention Score</div>
-                                <div className="stat-value">{attentionScore}%</div>
-                            </div>
-                        </div>
-
-                        <div style={{ marginTop: '20px' }}>
-                            <div style={{ marginBottom: '15px' }}>
-                                <strong>Focus Level</strong>
-                                <div className="progress-bar">
-                                    <div className="progress-fill" style={{ width: focusLevel + '%' }} />
-                                </div>
-                            </div>
-                            <div style={{ marginBottom: '15px' }}>
-                                <strong>Attention Score</strong>
-                                <div className="progress-bar">
-                                    <div className="progress-fill" style={{ width: attentionScore + '%' }} />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
-                            <button className="btn btn-warning btn-block" onClick={endSession}>
-                                ⏹ End Session & Save
+                    {!isStreaming ? (
+                        <div style={{ textAlign: 'center', padding: '18px 0 0' }}>
+                            <p style={{ marginBottom: '20px', color: 'var(--text-secondary)' }}>
+                                Enable your webcam to begin the screening session
+                            </p>
+                            <button className="btn btn-primary" onClick={startCamera} disabled={isRequestingCamera}>
+                                {isRequestingCamera ? '⏳ Waiting for Access...' : '🎥 Start Camera'}
+                            </button>
+                            <button className="btn btn-outline btn-block" onClick={stopCamera} disabled={!hasCamera && !isStreaming} style={{ marginTop: '10px' }}>
+                                ⏹ Stop Camera
                             </button>
                         </div>
-                    </>
-                )}
+                    ) : (
+                        <>
+                            <div className="game-stats" style={{ marginTop: '20px' }}>
+                                <div className="stat-box">
+                                    <div className="stat-label">Session Time</div>
+                                    <div className="stat-value">{formatTime(sessionTime)}</div>
+                                </div>
+                                <div className="stat-box">
+                                    <div className="stat-label">Focus Level</div>
+                                    <div className="stat-value">{focusLevel}%</div>
+                                </div>
+                                <div className="stat-box">
+                                    <div className="stat-label">Attention Score</div>
+                                    <div className="stat-value">{attentionScore}%</div>
+                                </div>
+                            </div>
+
+                            <div style={{ marginTop: '20px' }}>
+                                <div style={{ marginBottom: '15px' }}>
+                                    <strong>Focus Level</strong>
+                                    <div className="progress-bar">
+                                        <div className="progress-fill" style={{ width: focusLevel + '%' }} />
+                                    </div>
+                                </div>
+                                <div style={{ marginBottom: '15px' }}>
+                                    <strong>Attention Score</strong>
+                                    <div className="progress-bar">
+                                        <div className="progress-fill" style={{ width: attentionScore + '%' }} />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
+                                <button className="btn btn-outline btn-block" onClick={stopCamera}>
+                                    ⏹ Stop Camera
+                                </button>
+                                <button className="btn btn-warning btn-block" onClick={endSession}>
+                                    ⏹ End Session & Save
+                                </button>
+                            </div>
+                        </>
+                    )}
+                </div>
             </div>
 
             {sessionData && (

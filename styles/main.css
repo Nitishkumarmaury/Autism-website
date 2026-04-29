@@ -420,6 +420,12 @@ textarea {
     margin-bottom: 20px;
 }
 
+.camera-preview-shell {
+    min-height: 320px;
+    background: linear-gradient(135deg, rgba(0, 137, 123, 0.12), rgba(94, 146, 243, 0.12));
+    border: 1px solid rgba(94, 146, 243, 0.18);
+}
+
 video {
     width: 100%;
     height: 100%;
@@ -428,9 +434,46 @@ video {
 }
 
 .camera-feed {
-    position: relative;
+    position: absolute;
+    inset: 0;
     z-index: 1;
     background: #111;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.camera-feed-placeholder {
+    opacity: 0.25;
+}
+
+.camera-feed-live {
+    opacity: 1;
+}
+
+.camera-placeholder-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    z-index: 2;
+    pointer-events: none;
+    color: var(--text-secondary);
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+}
+
+.camera-placeholder-icon {
+    font-size: 42px;
+    line-height: 1;
+    opacity: 0.9;
+}
+
+.camera-placeholder-text {
+    font-size: 14px;
+    font-weight: 600;
 }
 
 .camera-overlay {
@@ -499,19 +542,20 @@ video {
 
 .eye-tracker {
     position: absolute;
-    width: 60px;
-    height: 60px;
-    border: 2px solid rgba(94, 146, 243, 0.9);
+    width: 72px;
+    height: 72px;
+    border: 2px solid rgba(94, 146, 243, 0.95);
     border-radius: 50%;
     pointer-events: none;
     transform: translate(-50%, -50%);
-    box-shadow: 0 0 0 8px rgba(94, 146, 243, 0.12);
+    box-shadow: 0 0 0 10px rgba(94, 146, 243, 0.16);
     z-index: 3;
+    backdrop-filter: blur(1px);
 }
 
 .eye-tracker-ball {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     background: radial-gradient(circle at 30% 30%, #ffffff, #5e92f3 55%, #1f5dc4 100%);
     position: absolute;
@@ -536,6 +580,7 @@ video {
     align-items: center;
     gap: 8px;
     z-index: 10;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
 }
 
 .status-dot {
